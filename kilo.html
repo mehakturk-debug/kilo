@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ProFit MODERN</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .hidden { display: none !important; }
+        
+        /* Modern Sidebar */
+        #sidebar { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .menu-active { background: linear-gradient(90deg, #4f46e5 0%, #6366f1 100%); color: white !important; box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3); }
+        .menu-item:hover:not(.menu-active) { background-color: #f1f5f9; color: #1e293b; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* Glass Cards & Modern UI */
+        .glass-card { background: white; border: 1px solid #f1f5f9; box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05); border-radius: 1.5rem; }
+        .stat-value { letter-spacing: -0.02em; }
+        
+        /* Tablo Input Stili */
+        .cal-input { width: 100%; max-width: 80px; padding: 6px; text-align: center; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc; font-weight: 700; color: #334155; transition: all 0.2s; }
+        .cal-input:focus { background-color: #fff; border-color: #4f46e5; outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex overflow-hidden">
+
+    <div id="authSection" class="fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 bg-slate-50">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md fade-in border border-slate-100 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+            <h1 class="text-3xl font-extrabold text-center text-slate-800 mb-8 tracking-tight">ProFit <span class="text-indigo-600">MODERN</span></h1>
+            
+            <div id="loginForm">
+                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Kullanıcı Seç</label>
+                <div class="relative">
+                    <select id="userSelect" class="w-full p-4 border border-slate-200 rounded-2xl mb-4 bg-slate-50 outline-none font-bold text-slate-700 appearance-none"></select>
+                    <i class="fas fa-chevron-down absolute right-4 top-5 text-slate-400 pointer-events-none"></i>
+                </div>
+                
+                <input type="password" id="loginPassword" class="w-full p-4 border border-slate-200 rounded-2xl mb-6 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition" placeholder="Şifre">
+                <button onclick="login()" class="w-full bg-slate-900 text-white font-bold p-4 rounded-2xl hover:bg-black transition shadow-lg shadow-slate-200">GİRİŞ YAP</button>
+                
+                <div class="mt-6 flex justify-between text-sm font-medium px-1">
+                    <a href="#" onclick="toggleAuth('register')" class="text-indigo-600 hover:text-indigo-700">Yeni Hesap</a>
+                    <a href="#" onclick="toggleAuth('restore')" class="text-slate-400 hover:text-slate-600">Yedek Yükle</a>
+                </div>
+            </div>
+
+            <div id="registerForm" class="hidden space-y-4">
+                <h2 class="text-xl font-bold text-slate-800">Profil Oluştur</h2>
+                <input type="text" id="regName" placeholder="Adınız" class="w-full p-3 border rounded-xl bg-slate-50">
+                <input type="password" id="regPassword" placeholder="Şifre" class="w-full p-3 border rounded-xl bg-slate-50">
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="number" id="regHeight" placeholder="Boy (cm)" class="p-3 border rounded-xl bg-slate-50">
+                    <input type="number" id="regWeight" placeholder="Mevcut Kg" class="p-3 border rounded-xl bg-slate-50">
+                </div>
+                <div class="p-4 bg-indigo-50 rounded-xl text-sm text-indigo-900 border border-indigo-100">
+                    <label class="font-bold block mb-2">Hedeflerin:</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="number" id="regTargetWeight" placeholder="Hedef Kg" class="p-2 border rounded-lg bg-white">
+                        <input type="date" id="regTargetDate" class="p-2 border rounded-lg bg-white">
+                    </div>
+                </div>
+                <button onclick="register()" class="w-full bg-indigo-600 text-white font-bold p-4 rounded-2xl mt-2 hover:bg-indigo-700 transition">KAYDET</button>
+                <button onclick="toggleAuth('login')" class="w-full text-slate-500 text-sm py-2">İptal</button>
+            </div>
+
+            <div id="restoreForm" class="hidden">
+                 <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center mb-4 hover:bg-slate-50 transition cursor-pointer relative">
+                    <input type="file" id="restoreFile" accept=".json" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"/>
+                    <i class="fas fa-cloud-upload-alt text-3xl text-slate-400 mb-2"></i>
+                    <p class="text-sm text-slate-500">Dosyayı buraya bırakın veya seçin</p>
+                 </div>
+                 <button onclick="restoreData()" class="w-full bg-slate-800 text-white font-bold p-4 rounded-2xl">YÜKLE</button>
+                 <button onclick="toggleAuth('login')" class="w-full text-slate-500 text-sm mt-4">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 hidden md:hidden transition-opacity"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-600 transform -translate-x-full md:relative md:translate-x-0 flex flex-col h-full shadow-xl border-r border-slate-100">
+        <div class="p-8 font-extrabold text-2xl text-slate-800 flex items-center justify-between">
+            <span class="tracking-tight">ProFit<span class="text-indigo-600">.</span></span>
+            <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-800"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="flex-1 px-6 py-4 space-y-2 overflow-y-auto no-scrollbar">
+            <p class="px-3 text-xs font-bold text-slate-400 uppercase mb-3 tracking-wider">Menü</p>
+            <button onclick="nav('dashboard')" id="nav-dashboard" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-th-large w-5 text-center"></i> <span>Genel Bakış</span></button>
+            <button onclick="nav('calendar')" id="nav-calendar" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-calendar-alt w-5 text-center"></i> <span>Takvim</span></button>
+            <button onclick="nav('meals')" id="nav-meals" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-utensils w-5 text-center"></i> <span>Yemekler</span></button>
+            <button onclick="nav('water')" id="nav-water" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-tint w-5 text-center"></i> <span>Su Takibi</span></button>
+            <button onclick="nav('measurements')" id="nav-measurements" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-ruler-combined w-5 text-center"></i> <span>Ölçüler</span></button>
+            <button onclick="nav('sports')" id="nav-sports" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-running w-5 text-center"></i> <span>Aktivite</span></button>
+            
+            <p class="px-3 text-xs font-bold text-slate-400 uppercase mb-3 mt-8 tracking-wider">Analiz</p>
+            <button onclick="nav('stats')" id="nav-stats" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-chart-line w-5 text-center"></i> <span>Grafikler</span></button>
+            <button onclick="nav('bmi')" id="nav-bmi" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium"><i class="fas fa-calculator w-5 text-center"></i> <span>VKİ Hesapla</span></button>
+            <button onclick="nav('settings')" id="nav-settings" class="menu-item w-full text-left p-3.5 rounded-2xl flex items-center gap-4 transition-all font-medium mt-4"><i class="fas fa-cog w-5 text-center"></i> <span>Ayarlar</span></button>
+        </nav>
+        <div class="p-6 border-t border-slate-100">
+            <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl">
+                <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-white font-bold shadow-md" id="sidebarAvatar">?</div>
+                <div class="overflow-hidden">
+                    <div class="text-sm font-bold text-slate-800 truncate" id="sidebarName">Kullanıcı</div>
+                    <button onclick="logout()" class="text-xs text-red-500 font-medium hover:text-red-600">Çıkış Yap</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col relative h-full overflow-hidden bg-[#f8fafc]">
+        <header class="bg-white/90 backdrop-blur-md h-20 flex items-center justify-between px-6 shrink-0 z-30 sticky top-0 border-b border-slate-100">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="md:hidden p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition"><i class="fas fa-bars text-xl"></i></button>
+                <div>
+                    <h2 id="pageTitle" class="text-xl font-extrabold text-slate-800 tracking-tight">Genel Bakış</h2>
+                    <p class="text-xs text-slate-400 hidden md:block" id="welcomeDate">...</p>
+                </div>
+            </div>
+            <div class="flex gap-3 items-center">
+                 <div class="hidden md:flex items-center gap-2 bg-orange-50 text-orange-600 px-4 py-2 rounded-full text-sm font-bold border border-orange-100" id="streakBadge">
+                     <i class="fas fa-fire"></i> <span id="streakCount">0</span> Gün Streak
+                 </div>
+                 <button onclick="nav('meals')" class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 transition"><i class="fas fa-camera"></i></button>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 relative max-w-7xl mx-auto w-full" id="mainContent">
+            
+            <div id="page-dashboard" class="page-content fade-in space-y-6">
+                
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-2xl font-bold text-slate-800" id="welcomeMsg">Hoşgeldin</h3>
+                    <button onclick="nav('calendar')" class="text-sm font-bold text-indigo-600 bg-indigo-50 px-4 py-2 rounded-xl hover:bg-indigo-100 transition">Hedeferi Düzenle</button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="glass-card p-6 col-span-2 md:col-span-1 bg-gradient-to-br from-slate-900 to-slate-800 text-white relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 w-24 h-24 bg-white/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
+                        <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Güncel Kilo</p>
+                        <div class="flex items-baseline gap-1">
+                            <h3 class="text-5xl font-extrabold tracking-tighter" id="dashWeight">--</h3>
+                            <span class="text-lg text-slate-400 font-medium">kg</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Son güncelleme bugün</p>
+                    </div>
+
+                    <div class="glass-card p-6 flex flex-col justify-between group hover:border-indigo-200 transition">
+                        <div>
+                            <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-3"><i class="fas fa-arrow-down"></i></div>
+                            <p class="text-slate-500 text-xs font-bold uppercase">Toplam Kayıp</p>
+                        </div>
+                        <div>
+                            <h3 class="text-3xl font-bold text-slate-800 tracking-tight" id="dashLost">--</h3>
+                            <p class="text-xs text-green-600 font-bold bg-green-50 inline-block px-2 py-1 rounded mt-1">Harika gidiyorsun</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 flex flex-col justify-between hover:border-indigo-200 transition">
+                        <div>
+                             <div class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3"><i class="fas fa-flag-checkered"></i></div>
+                             <p class="text-slate-500 text-xs font-bold uppercase">Hedefe Kalan</p>
+                        </div>
+                        <div>
+                             <h3 class="text-3xl font-bold text-slate-800 tracking-tight" id="dashRemaining">--</h3>
+                             <p class="text-xs text-slate-400 mt-1">Hedef: <span id="dashTarget" class="font-bold text-slate-600">--</span> kg</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 flex flex-col justify-between hover:border-indigo-200 transition">
+                         <div>
+                             <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mb-3"><i class="fas fa-heartbeat"></i></div>
+                             <p class="text-slate-500 text-xs font-bold uppercase">Anlık VKİ</p>
+                         </div>
+                         <div>
+                             <h3 class="text-3xl font-bold text-slate-800 tracking-tight" id="dashBMI">--</h3>
+                             <p class="text-xs text-slate-400 mt-1" id="dashBMIText">Normal</p>
+                         </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div class="glass-card p-5 flex items-center gap-4">
+                         <div class="bg-blue-50 w-12 h-12 rounded-2xl flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-weight-scale text-xl"></i></div>
+                         <div class="flex-1">
+                             <p class="text-xs text-slate-500 font-bold uppercase">Hızlı Tartım</p>
+                             <div class="flex gap-2 mt-2">
+                                 <input type="number" id="quickWeightInput" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:border-blue-500 transition" placeholder="Örn: 75.5">
+                                 <button onclick="addWeightLog()" class="px-4 bg-blue-600 text-white rounded-xl text-sm hover:bg-blue-700 shadow-lg shadow-blue-200"><i class="fas fa-plus"></i></button>
+                             </div>
+                         </div>
+                     </div>
+                     <div onclick="nav('measurements')" class="glass-card p-5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition group">
+                         <div class="flex items-center gap-4">
+                             <div class="bg-pink-50 w-12 h-12 rounded-2xl flex items-center justify-center text-pink-500 group-hover:scale-110 transition"><i class="fas fa-ruler-combined text-xl"></i></div>
+                             <div>
+                                 <p class="text-slate-800 font-bold">Vücut Ölçüleri</p>
+                                 <p class="text-xs text-slate-400">Bel, kalça ve göğüs kaydı</p>
+                             </div>
+                         </div>
+                         <i class="fas fa-chevron-right text-slate-300"></i>
+                     </div>
+                </div>
+
+                <div class="glass-card p-5 border-l-4 border-yellow-400 bg-yellow-50/50">
+                    <h4 class="info-title text-slate-800"><i class="fas fa-lightbulb text-yellow-500"></i> Günün İpucu</h4>
+                    <p class="info-text text-slate-600">
+                        Kilo vermek sadece kalori açığı değildir; hormon dengesidir. Yetersiz uyku (7 saat altı), "Ghrelin" (açlık) hormonunu artırır ve "Leptin" (tokluk) hormonunu baskılar.
+                    </p>
+                </div>
+            </div>
+
+            <div id="page-calendar" class="page-content hidden fade-in">
+                <div class="glass-card overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Hedef Takvimi</h3>
+                            <p class="text-xs text-slate-400">Verileri değiştirmek için kutulara tıklayın</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto h-[65vh]">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-slate-400 uppercase bg-slate-50 sticky top-0 z-10 shadow-sm">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold">Tarih</th>
+                                    <th class="px-6 py-4 font-bold">Hedef</th>
+                                    <th class="px-6 py-4 font-bold">Gerçek (Kg)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="calendarTableBody" class="divide-y divide-slate-50"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-meals" class="page-content hidden fade-in space-y-4">
+                <div class="glass-card p-6">
+                    <h3 class="font-bold text-slate-800 mb-4">Tabağını Fotoğrafla</h3>
+                    <div class="flex gap-3 mb-4">
+                        <select id="mealType" class="p-3 border rounded-xl bg-slate-50 text-sm font-bold text-slate-600 outline-none">
+                            <option value="Kahvaltı">Kahvaltı</option><option value="Öğle">Öğle</option><option value="Akşam">Akşam</option><option value="Ara Öğün">Ara Öğün</option>
+                        </select>
+                        <div class="relative flex-1">
+                            <input type="file" id="mealPhotoInput" capture="environment" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"/>
+                            <div class="w-full h-full border border-dashed border-slate-300 rounded-xl flex items-center justify-center text-slate-400 text-sm bg-slate-50">Fotoğraf Seç</div>
+                        </div>
+                    </div>
+                    <button onclick="addMeal()" class="w-full bg-slate-800 text-white font-bold py-3.5 rounded-xl hover:bg-black transition"><i class="fas fa-camera mr-2"></i> Günlüğe Ekle</button>
+                </div>
+                <div id="mealList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div id="page-measurements" class="page-content hidden fade-in space-y-4">
+                <div class="glass-card p-6">
+                    <h3 class="font-bold text-slate-800 mb-4">Mezura Takibi (cm)</h3>
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div><label class="text-xs text-slate-400 block mb-1">Bel</label><input type="number" id="measWaist" placeholder="0" class="w-full p-3 border rounded-xl bg-slate-50 font-bold"></div>
+                        <div><label class="text-xs text-slate-400 block mb-1">Kalça</label><input type="number" id="measHip" placeholder="0" class="w-full p-3 border rounded-xl bg-slate-50 font-bold"></div>
+                        <div><label class="text-xs text-slate-400 block mb-1">Göğüs</label><input type="number" id="measChest" placeholder="0" class="w-full p-3 border rounded-xl bg-slate-50 font-bold"></div>
+                    </div>
+                    <button onclick="addMeasurement()" class="w-full bg-indigo-600 text-white font-bold py-3.5 rounded-xl hover:bg-indigo-700 transition">Kaydet</button>
+                </div>
+                <div class="glass-card overflow-hidden">
+                    <table class="w-full text-sm text-left"><thead class="text-xs text-slate-400 uppercase bg-slate-50"><tr><th class="px-6 py-4">Tarih</th><th class="px-4 py-4">Bel</th><th class="px-4 py-4">Kalça</th><th class="px-4 py-4">Göğüs</th><th></th></tr></thead><tbody id="measurementList" class="divide-y divide-slate-50"></tbody></table>
+                </div>
+            </div>
+
+            <div id="page-bmi" class="page-content hidden fade-in space-y-6">
+                <div class="glass-card p-8 text-center bg-gradient-to-br from-indigo-600 to-indigo-800 text-white shadow-xl shadow-indigo-200">
+                    <p class="text-indigo-200 text-sm uppercase font-bold tracking-widest">Vücut Kitle İndeksi</p>
+                    <h2 class="text-7xl font-extrabold mt-4 tracking-tighter" id="bmiValue">--</h2>
+                    <span id="bmiLabel" class="inline-block mt-4 px-6 py-2 rounded-full text-sm font-bold bg-white/20 backdrop-blur-sm">--</span>
+                </div>
+                <div class="glass-card p-6">
+                    <h3 class="font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Kalori İhtiyacı</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <select id="calcGender" class="p-3 border rounded-xl bg-slate-50 text-sm"><option value="male">Erkek</option><option value="female">Kadın</option></select>
+                        <input type="number" id="calcAge" placeholder="Yaş" class="p-3 border rounded-xl bg-slate-50 text-sm">
+                    </div>
+                    <select id="calcActivity" class="w-full p-3 border rounded-xl bg-slate-50 text-sm mb-4"><option value="1.2">Hareketsiz (Masa başı)</option><option value="1.375">Az Hareketli (1-3 gün spor)</option><option value="1.55">Orta Hareketli (3-5 gün spor)</option><option value="1.725">Çok Hareketli</option></select>
+                    <button onclick="calculateCalories()" class="w-full bg-slate-800 text-white py-3 rounded-xl font-bold">Hesapla</button>
+                    <div id="calorieResult" class="hidden mt-6 grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-2xl text-center"><p class="text-xs text-slate-500 mb-1">Korumak İçin</p><div class="text-xl font-bold text-slate-800"><span id="calMaintain">0</span> kcal</div></div>
+                        <div class="p-4 bg-green-50 rounded-2xl text-center border border-green-100"><p class="text-xs text-green-600 mb-1 font-bold">Kilo Vermek İçin</p><div class="text-xl font-bold text-green-700"><span id="calDeficit">0</span> kcal</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-water" class="page-content hidden fade-in space-y-6">
+                <div class="glass-card p-10 text-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-blue-500 opacity-5"></div>
+                    <i class="fas fa-tint text-6xl mb-4 text-blue-500"></i>
+                    <div class="text-6xl font-extrabold tracking-tight mb-2 text-slate-800"><span id="waterLiters">0.0</span> <span class="text-2xl text-slate-400">L</span></div>
+                    <p class="text-slate-500 text-sm font-medium">Günlük Hedef: 2.5 Litre</p>
+                    <div class="flex justify-center gap-6 mt-8 relative z-10">
+                        <button onclick="changeWater(-1)" class="w-16 h-16 rounded-2xl bg-white border border-slate-200 text-slate-400 hover:bg-slate-50 text-2xl font-bold shadow-sm transition">-</button>
+                        <button onclick="changeWater(1)" class="w-16 h-16 rounded-2xl bg-blue-600 text-white text-2xl font-bold hover:bg-blue-700 shadow-xl shadow-blue-200 transition">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-sports" class="page-content hidden fade-in space-y-4">
+                <div class="glass-card p-6">
+                    <h3 class="font-bold text-slate-800 mb-4">Aktivite Ekle</h3>
+                    <div class="flex gap-3">
+                        <select id="sportType" class="p-3 border rounded-xl bg-slate-50 text-sm font-bold text-slate-600 flex-1"><option value="Yürüyüş">Yürüyüş</option><option value="Koşu">Koşu</option><option value="Fitness">Fitness</option><option value="Yüzme">Yüzme</option><option value="Bisiklet">Bisiklet</option></select>
+                        <input type="number" id="sportDuration" placeholder="Dk" class="p-3 border rounded-xl text-sm w-24 text-center">
+                    </div>
+                    <button onclick="addSport()" class="w-full bg-green-600 text-white font-bold py-3.5 rounded-xl mt-3 hover:bg-green-700 transition">Ekle</button>
+                </div>
+                <div id="sportsList" class="space-y-3"></div>
+            </div>
+
+            <div id="page-stats" class="page-content hidden fade-in glass-card p-4 h-96 relative">
+                <canvas id="weightChart"></canvas>
+            </div>
+
+            <div id="page-settings" class="page-content hidden fade-in">
+                <div class="glass-card p-8 max-w-lg mx-auto">
+                    <h3 class="font-bold text-slate-800 mb-6">Ayarlar</h3>
+                    <div class="p-4 bg-slate-50 rounded-2xl mb-6">
+                        <p class="text-xs text-slate-500 mb-3 font-bold uppercase tracking-wider">Veri Yönetimi</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="exportToCSV()" class="bg-white border border-slate-200 text-slate-700 py-3 rounded-xl text-sm font-bold hover:bg-slate-50">Excel (.csv)</button>
+                            <button onclick="backupData()" class="bg-slate-800 text-white py-3 rounded-xl text-sm font-bold hover:bg-slate-900">Yedekle (.json)</button>
+                        </div>
+                    </div>
+                    <button onclick="deleteAccount()" class="w-full text-red-500 py-4 text-sm font-bold bg-red-50 rounded-xl hover:bg-red-100 transition">Hesabımı Sil</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const DB_KEY = 'profitPro_v1';
+        let currentUser = null;
+        let chartInstance = null;
+
+        function getDB() { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); }
+        function saveDB(data) { localStorage.setItem(DB_KEY, JSON.stringify(data)); }
+        function saveUser(user) {
+            const users = getDB();
+            const index = users.findIndex(u => u.id === user.id);
+            if(index > -1) users[index] = user; else users.push(user);
+            saveDB(users);
+            currentUser = user;
+        }
+        function updateSchema(user) {
+            if(!user.workouts) user.workouts = [];
+            if(!user.meals) user.meals = [];
+            if(!user.measurements) user.measurements = [];
+            if(!user.water) user.water = { date: new Date().toISOString().split('T')[0], count: 0 };
+            return user;
+        }
+
+        // --- AUTH & INIT ---
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if(sb.classList.contains('-translate-x-full')) {
+                sb.classList.remove('-translate-x-full'); overlay.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full'); overlay.classList.add('hidden');
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const users = getDB();
+            const select = document.getElementById('userSelect');
+            select.innerHTML = ''; 
+            
+            if(users.length === 0) {
+                toggleAuth('register');
+            } else {
+                users.forEach((u, i) => { const o = document.createElement('option'); o.value = i; o.text = u.name; select.appendChild(o); });
+                const options = { weekday: 'long', month: 'long', day: 'numeric' };
+                document.getElementById('welcomeDate').innerText = new Date().toLocaleDateString('tr-TR', options);
+                const hour = new Date().getHours();
+                let greet = "Merhaba"; if(hour<12) greet="Günaydın"; else if(hour<18) greet="İyi Günler"; else greet="İyi Akşamlar";
+                document.getElementById('welcomeMsg').innerText = greet;
+            }
+        });
+
+        function toggleAuth(type) { 
+            document.getElementById('authSection').classList.remove('hidden'); 
+            ['loginForm','registerForm','restoreForm'].forEach(id => document.getElementById(id).classList.add('hidden')); 
+            document.getElementById(type + 'Form').classList.remove('hidden'); 
+        }
+
+        function register() {
+            const n = document.getElementById('regName').value; 
+            const w = parseFloat(document.getElementById('regWeight').value);
+            const pass = document.getElementById('regPassword').value;
+            if(!n || !w || !pass) return alert("Eksik bilgi!");
+            const nu = { 
+                id: Date.now(), name: n, password: pass, height: parseFloat(document.getElementById('regHeight').value), 
+                startWeight: w, targetWeight: parseFloat(document.getElementById('regTargetWeight').value), 
+                targetDate: document.getElementById('regTargetDate').value, 
+                weightHistory: [{ date: new Date().toISOString().split('T')[0], weight: w }], 
+                water: { date: new Date().toISOString().split('T')[0], count: 0 }, 
+                workouts: [], meals: [], measurements:[], gallery: [] 
+            };
+            saveUser(nu);
+            alert("Kayıt Başarılı! Giriş yapılıyor...");
+            currentUser = nu; 
+            initApp(); 
+        }
+
+        function login() {
+            const select = document.getElementById('userSelect');
+            const i = select.value; 
+            if(i === "" || select.options.length === 0) return alert("Kullanıcı seçilmedi.");
+            const u = getDB()[i];
+            if(u && u.password === document.getElementById('loginPassword').value) { 
+                currentUser = updateSchema(u); saveUser(currentUser); initApp(); 
+            } else { alert("Şifre Hatalı!"); }
+        }
+        
+        function logout() { location.reload(); }
+
+        // --- NAV ---
+        function initApp() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('sidebarName').innerText = currentUser.name;
+            document.getElementById('sidebarAvatar').innerText = currentUser.name[0];
+            calculateStreak();
+            nav('dashboard');
+        }
+        function nav(page) {
+            if(window.innerWidth < 768) { const sb=document.getElementById('sidebar'); if(!sb.classList.contains('-translate-x-full')) toggleSidebar(); }
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-'+page).classList.remove('hidden');
+            document.getElementById('pageTitle').innerText = {'dashboard':'Genel Bakış','meals':'Yemek Günlüğü','calendar':'Takvim','bmi':'Vücut Analizi','water':'Su','sports':'Spor','stats':'Grafikler','measurements':'Ölçüler','settings':'Ayarlar'}[page];
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('menu-active'));
+            document.getElementById('nav-'+page).classList.add('menu-active');
+            if(page==='dashboard') renderDashboard();
+            if(page==='meals') renderMeals();
+            if(page==='measurements') renderMeasurements();
+            if(page==='calendar') renderCalendar();
+            if(page==='bmi') renderBMI();
+            if(page==='water') renderWaterPage();
+            if(page==='sports') renderSports();
+            if(page==='stats') renderStats();
+        }
+
+        // --- DASHBOARD (NEW MODERN CARDS) ---
+        function renderDashboard() {
+            const log = currentUser.weightHistory[currentUser.weightHistory.length-1];
+            const current = parseFloat(log.weight);
+            const start = parseFloat(currentUser.startWeight);
+            const target = parseFloat(currentUser.targetWeight);
+            const height = currentUser.height / 100;
+            
+            // 1. Kart: Güncel Kilo
+            document.getElementById('dashWeight').innerText = current;
+
+            // 2. Kart: Toplam Kayıp (veya Değişim)
+            const diff = (start - current).toFixed(1);
+            const lostEl = document.getElementById('dashLost');
+            if(diff > 0) {
+                lostEl.innerText = "-" + diff + " kg";
+                lostEl.className = "text-3xl font-bold text-green-600 tracking-tight";
+            } else if (diff < 0) {
+                lostEl.innerText = "+" + Math.abs(diff) + " kg";
+                lostEl.className = "text-3xl font-bold text-red-500 tracking-tight";
+            } else {
+                lostEl.innerText = "0 kg";
+                lostEl.className = "text-3xl font-bold text-slate-800 tracking-tight";
+            }
+
+            // 3. Kart: Hedefe Kalan
+            document.getElementById('dashTarget').innerText = target;
+            const remaining = (current - target).toFixed(1);
+            const remEl = document.getElementById('dashRemaining');
+            
+            if(remaining > 0) {
+                 remEl.innerText = remaining + " kg";
+                 remEl.className = "text-3xl font-bold text-indigo-600 tracking-tight";
+            } else if (remaining < 0) {
+                 remEl.innerText = "+" + Math.abs(remaining) + " kg"; // Hedefin altına indi
+                 remEl.className = "text-3xl font-bold text-green-600 tracking-tight";
+            } else {
+                 remEl.innerText = "Tamamlandı!";
+                 remEl.className = "text-3xl font-bold text-green-600 tracking-tight";
+            }
+
+            // 4. Kart: Anlık BMI
+            const bmi = (current / (height * height)).toFixed(1);
+            document.getElementById('dashBMI').innerText = bmi;
+            let bmiText = "Normal";
+            if(bmi < 18.5) bmiText = "Zayıf";
+            else if(bmi >= 25 && bmi < 30) bmiText = "Fazla Kilolu";
+            else if(bmi >= 30) bmiText = "Obez";
+            document.getElementById('dashBMIText').innerText = bmiText;
+        }
+
+        function addWeightLog() {
+            const v = parseFloat(document.getElementById('quickWeightInput').value); if(!v) return;
+            const t = new Date().toISOString().split('T')[0]; const e = currentUser.weightHistory.find(x=>x.date===t);
+            if(e) e.weight=v; else currentUser.weightHistory.push({date:t,weight:v});
+            currentUser.weightHistory.sort((a,b)=>new Date(a.date)-new Date(b.date));
+            saveUser(currentUser); document.getElementById('quickWeightInput').value=""; calculateStreak(); renderDashboard(); alert("Kaydedildi");
+        }
+
+        // --- CALENDAR (EDIT) ---
+        function renderCalendar() {
+             const tb = document.getElementById('calendarTableBody'); tb.innerHTML="";
+             const start = new Date(currentUser.weightHistory[0].date); const target = new Date(currentUser.targetDate);
+             const days = Math.ceil((target-start)/(1000*3600*24)); const lossPerDay = (currentUser.startWeight - currentUser.targetWeight)/days;
+             let cur = new Date(start); let w = currentUser.startWeight;
+             for(let i=0; i<=days; i++) {
+                 const dStr = cur.toISOString().split('T')[0]; const real = currentUser.weightHistory.find(x => x.date === dStr);
+                 const displayWeight = real ? real.weight : '';
+                 const isToday = dStr === new Date().toISOString().split('T')[0];
+                 const inputHtml = `<input type="number" step="0.1" class="cal-input ${isToday ? 'bg-white border-indigo-500 ring-2 ring-indigo-100' : ''}" value="${displayWeight}" placeholder="-" onchange="updateCalendarWeight('${dStr}', this.value)">`;
+                 tb.innerHTML += `<tr class="${isToday ? 'bg-indigo-50/50' : ''} hover:bg-slate-50 transition"><td class="px-6 py-4 font-medium text-slate-600">${cur.toLocaleDateString('tr-TR')} ${isToday ? '<span class="text-indigo-600 font-bold ml-1">(Bugün)</span>' : ''}</td><td class="px-6 py-4 text-slate-400 font-medium">${w.toFixed(2)}</td><td class="px-6 py-4">${inputHtml}</td></tr>`;
+                 cur.setDate(cur.getDate()+1); w -= lossPerDay;
+             }
+        }
+        function updateCalendarWeight(date, val) {
+            const weight = parseFloat(val); if(!weight && weight !== 0) return;
+            const existingIndex = currentUser.weightHistory.findIndex(x => x.date === date);
+            if(existingIndex > -1) { currentUser.weightHistory[existingIndex].weight = weight; } else { currentUser.weightHistory.push({date: date, weight: weight}); }
+            currentUser.weightHistory.sort((a,b) => new Date(a.date) - new Date(b.date));
+            saveUser(currentUser); calculateStreak(); renderDashboard();
+        }
+
+        // --- OTHER FUNCTIONS ---
+        function addMeasurement() {
+            const w = document.getElementById('measWaist').value; const h = document.getElementById('measHip').value; const c = document.getElementById('measChest').value;
+            if(!w && !h && !c) return alert("En az bir ölçü girin.");
+            currentUser.measurements.push({date: new Date().toISOString().split('T')[0], waist: w||'-', hip: h||'-', chest: c||'-'});
+            saveUser(currentUser); renderMeasurements(); document.getElementById('measWaist').value=""; document.getElementById('measHip').value=""; document.getElementById('measChest').value="";
+        }
+        function renderMeasurements() {
+            const list = document.getElementById('measurementList'); list.innerHTML="";
+            [...currentUser.measurements].reverse().forEach((m, idx) => {
+                list.innerHTML += `<tr class="border-b border-slate-50"><td class="px-6 py-4 text-slate-500">${m.date}</td><td class="px-4 py-4 font-bold text-indigo-600">${m.waist}</td><td class="px-4 py-4 text-slate-600">${m.hip}</td><td class="px-4 py-4 text-slate-600">${m.chest}</td><td class="px-4 py-4"><button onclick="deleteMeasure(${currentUser.measurements.length - 1 - idx})" class="text-red-400 text-xs hover:text-red-600 transition"><i class="fas fa-trash"></i></button></td></tr>`;
+            });
+        }
+        function deleteMeasure(realIdx) { if(confirm("Sil?")) { currentUser.measurements.splice(realIdx, 1); saveUser(currentUser); renderMeasurements(); } }
+        function calculateCalories() {
+            const age = parseFloat(document.getElementById('calcAge').value); const gender = document.getElementById('calcGender').value; const activity = parseFloat(document.getElementById('calcActivity').value); const weight = currentUser.weightHistory[currentUser.weightHistory.length-1].weight; const height = currentUser.height;
+            if(!age) return alert("Lütfen yaşınızı girin.");
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age); if(gender === 'male') bmr += 5; else bmr -= 161;
+            const tdee = Math.round(bmr * activity); const deficit = tdee - 500;
+            document.getElementById('calorieResult').classList.remove('hidden'); document.getElementById('calMaintain').innerText = tdee; document.getElementById('calDeficit').innerText = deficit;
+        }
+        function calculateStreak() {
+            if(!currentUser.weightHistory || currentUser.weightHistory.length === 0) return;
+            const dates = [...new Set(currentUser.weightHistory.map(x => x.date))].sort();
+            let streak = 0; const today = new Date().toISOString().split('T')[0]; const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+            if(dates.includes(today) || dates.includes(yesterday)) {
+                streak = 1; for(let i = dates.length - 1; i > 0; i--) { const curr = new Date(dates[i]); const prev = new Date(dates[i-1]); const diffDays = (curr - prev) / (1000 * 3600 * 24); if(diffDays === 1) streak++; else break; }
+            }
+            document.getElementById('streakCount').innerText = streak; document.getElementById('streakBadge').className = streak > 0 ? "hidden md:flex items-center gap-2 bg-orange-50 text-orange-600 px-4 py-2 rounded-full text-sm font-bold border border-orange-100" : "hidden";
+        }
+        function addMeal() { const type = document.getElementById('mealType').value; const file = document.getElementById('mealPhotoInput').files[0]; if(file) { const r = new FileReader(); r.onload = e => { const img = new Image(); img.src = e.target.result; img.onload = () => { const c = document.createElement('canvas'); const s = 400/img.width; c.width=400; c.height=img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height); currentUser.meals.push({ id: Date.now(), date: new Date().toLocaleString(), type: type, img: c.toDataURL('image/jpeg',0.6) }); saveUser(currentUser); renderMeals(); } }; r.readAsDataURL(file); } }
+        function renderMeals() { const l = document.getElementById('mealList'); l.innerHTML = ""; [...currentUser.meals].reverse().forEach(m => { l.innerHTML += `<div class="glass-card overflow-hidden group"><div class="relative"><img src="${m.img}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-500"><div class="absolute top-2 right-2"><button onclick="deleteMeal(${m.id})" class="bg-white/80 p-2 rounded-full text-red-500 hover:bg-white hover:text-red-600 transition shadow-sm"><i class="fas fa-trash"></i></button></div></div><div class="p-4"><span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded uppercase tracking-wide">${m.type}</span><p class="text-xs text-slate-400 mt-2">${m.date}</p></div></div>`; }); }
+        function deleteMeal(id) { if(confirm("Sil?")) { currentUser.meals = currentUser.meals.filter(x=>x.id!==id); saveUser(currentUser); renderMeals(); } }
+        function renderBMI() { const h = currentUser.height/100; const w = currentUser.weightHistory[currentUser.weightHistory.length-1].weight; const bmi = (w/(h*h)).toFixed(1); document.getElementById('bmiValue').innerText = bmi; const ranges = [{l:'Zayıf',max:18.4,c:'bg-blue-100'},{l:'Normal',max:24.9,c:'bg-green-100'},{l:'Fazla',max:29.9,c:'bg-yellow-100'},{l:'Obez',max:999,c:'bg-red-100'}]; let label=""; if(bmi<18.5) label="Zayıf"; else if(bmi<25) label="Normal"; else if(bmi<30) label="Fazla"; else label="Obez"; document.getElementById('bmiLabel').innerText = label; }
+        function renderWaterPage() { const t = new Date().toISOString().split('T')[0]; if(currentUser.water.date!==t) { currentUser.water={date:t,count:0}; saveUser(currentUser); } document.getElementById('waterLiters').innerText = (currentUser.water.count*0.25).toFixed(2); }
+        function changeWater(n) { if(currentUser.water.count+n>=0) { currentUser.water.count+=n; saveUser(currentUser); renderWaterPage(); } }
+        function addSport() { const t = document.getElementById('sportType').value; const d = document.getElementById('sportDuration').value; if(!d) return; currentUser.workouts.push({date:new Date().toISOString().split('T')[0], type:t, duration:d}); saveUser(currentUser); renderSports(); }
+        function renderSports() { const l = document.getElementById('sportsList'); l.innerHTML=""; [...currentUser.workouts].reverse().forEach(x=>l.innerHTML+=`<div class="glass-card p-4 flex justify-between items-center group hover:bg-slate-50 transition"><div><p class="font-bold text-slate-700 group-hover:text-indigo-600 transition">${x.type}</p><p class="text-xs text-slate-400">${x.date}</p></div><span class="font-bold text-orange-500 bg-orange-50 px-3 py-1 rounded-lg">${x.duration} dk</span></div>`); }
+        function renderStats() { const ctx = document.getElementById('weightChart').getContext('2d'); if(chartInstance) chartInstance.destroy(); chartInstance = new Chart(ctx, {type:'line', data:{labels:currentUser.weightHistory.map(x=>x.date), datasets:[{label:'Kilo',data:currentUser.weightHistory.map(x=>x.weight),borderColor:'#4f46e5',backgroundColor:'rgba(79, 70, 229, 0.1)',fill:true,tension:0.4, pointRadius:4, pointBackgroundColor:'#fff', pointBorderWidth:2}]}, options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:{display:false}}, x:{grid:{display:false}}}}}); }
+        function exportToCSV() { const c = "Tarih,Kilo\n"+currentUser.weightHistory.map(x=>x.date+","+x.weight).join("\n"); const l=document.createElement("a"); l.href="data:text/csv;charset=utf-8,"+encodeURI(c); l.download="data.csv"; l.click(); }
+        function backupData() { const l=document.createElement("a"); l.href="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(getDB())); l.download="profit_backup.json"; l.click(); }
+        function restoreData() { const f = document.getElementById('restoreFile').files[0]; const r = new FileReader(); r.onload = (e) => { localStorage.setItem(DB_KEY, e.target.result); location.reload(); }; r.readAsText(f); }
+        function deleteAccount() { if(confirm("Hesap kalıcı olarak silinecek?")) { saveDB(getDB().filter(u=>u.id!==currentUser.id)); location.reload(); } }
+    </script>
+</body>
+</html>
